@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8" />
-    <title>Hello World!</title>
+    <title>Image Converter</title>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bulma@0.8.0/css/bulma.min.css"
@@ -11,17 +11,31 @@
     <script defer src="render.js"></script>
   </head>
   <body class="content">
-    <h1>⚡ Electron Screen Recorder</h1>
+    <h1>Image Converter</h1>
 
-    <video></video>
+    <div class="field">
+      <label class="label">Select Image</label>
+      <div class="control">
+        <input id="imageInput" class="input" type="file" accept="image/*">
+      </div>
+    </div>
 
-    <button id="startBtn" class="button is-primary">Start</button>
-    <button id="stopBtn" class="button is-warning">Stop</button>
+    <div class="field">
+      <label class="label">Output Format</label>
+      <div class="control">
+        <div class="select">
+          <select id="outputFormat">
+            <option value="jpeg">JPEG</option>
+            <option value="png">PNG</option>
+            <option value="bmp">BMP</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
-    <hr />
+    <button id="convertBtn" class="button is-primary">Convert</button>
 
-    <button id="videoSelectBtn" class="button is-text">
-      Choose a Video Source
-    </button>
+    <p id="message"></p>
+
   </body>
 </html>
