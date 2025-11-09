@@ -1,108 +1,36 @@
-const { desktopCapturer, remote } = require('electron');
+const imageInput = document.getElementById('imageInput');
+const outputFormat = document.getElementById('outputFormat');
+const convertBtn = document.getElementById('convertBtn');
+const message = document.getElementById('message');
 
-const { writeFile } = require('fs');
+const { Jimp, dialog } = window.electron;
 
-const { dialog, Menu } = remote;
-
-// Global state
-let mediaRecorder; // MediaRecorder instance to capture footage
-const recordedChunks = [];
-
-// Buttons
-const videoElement = document.querySelector('video');
-
-const startBtn = document.getElementById('startBtn');
-startBtn.onclick = e => {
-  mediaRecorder.start();
-  startBtn.classList.add('is-danger');
-  startBtn.innerText = 'Recording';
-};
-
-const stopBtn = document.getElementById('stopBtn');
-
-stopBtn.onclick = e => {
-  mediaRecorder.stop();
-  startBtn.classList.remove('is-danger');
-  startBtn.innerText = 'Start';
-};
-
-const videoSelectBtn = document.getElementById('videoSelectBtn');
-videoSelectBtn.onclick = getVideoSources;
-
-// Get the available video sources
-async function getVideoSources() {
-  const inputSources = await desktopCapturer.getSources({
-    types: ['window', 'screen']
-  });
-
-  const videoOptionsMenu = Menu.buildFromTemplate(
-    inputSources.map(source => {
-      return {
-        label: source.name,
-        click: () => selectSource(source)
-      };
-    })
-  );
-
-
-  videoOptionsMenu.popup();
-}
-
-// Change the videoSource window to record
-async function selectSource(source) {
-
-  videoSelectBtn.innerText = source.name;
-
-  const constraints = {
-    audio: false,
-    video: {
-      mandatory: {
-        chromeMediaSource: 'desktop',
-        chromeMediaSourceId: source.id
-      }
-    }
-  };
-
-  // Create a Stream
-  const stream = await navigator.mediaDevices
-    .getUserMedia(constraints);
-
-  // Preview the source in a video element
-  videoElement.srcObject = stream;
-  videoElement.play();
-
-  // Create the Media Recorder
-  const options = { mimeType: 'video/webm; codecs=vp9' };
-  mediaRecorder = new MediaRecorder(stream, options);
-
-  // Register Event Handlers
-  mediaRecorder.ondataavailable = handleDataAvailable;
-  mediaRecorder.onstop = handleStop;
-
-  // Updates the UI
-}
-
-// Captures all recorded chunks
-function handleDataAvailable(e) {
-  console.log('video data available');
-  recordedChunks.push(e.data);
-}
-
-// Saves the video file on stop
-async function handleStop(e) {
-  const blob = new Blob(recordedChunks, {
-    type: 'video/webm; codecs=vp9'
-  });
-
-  const buffer = Buffer.from(await blob.arrayBuffer());
-
-  const { filePath } = await dialog.showSaveDialog({
-    buttonLabel: 'Save video',
-    defaultPath: `vid-${Date.now()}.webm`
-  });
-
-  if (filePath) {
-    writeFile(filePath, buffer, () => console.log('video saved successfully!'));
+convertBtn.addEventListener('click', async () => {
+  if (imageInput.files.length === 0) {
+    message.textContent = 'Please select an image file.';
+    return;
   }
 
-}
+  const imagePath = imageInput.files[0].path;
+  const format = outputFormat.value;
+
+  try {
+    const image = await Jimp.read(imagePath);
+
+    const { filePath } = await dialog.showSaveDialog({
+      buttonLabel: 'Save Image',
+      defaultPath: `converted-image.${format}`,
+      filters: [
+        { name: 'Images', extensions: [format] }
+      ]
+    });
+
+    if (filePath) {
+      await image.writeAsync(filePath);
+      message.textContent = 'Image converted successfully!';
+    }
+  } catch (error) {
+    console.error(error);
+    message.textContent = 'Error converting image. See console for details.';
+  }
+});
